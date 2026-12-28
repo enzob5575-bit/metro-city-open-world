@@ -176,8 +176,7 @@ function makeStreetLamp(x,z,rotation){
  head.position.set(-2.05,5.5,0);head.castShadow=true;lamp.add(head);
  const diffuser=new THREE.Mesh(new THREE.BoxGeometry(.82,.055,.43),new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc86b,emissiveIntensity:.8,roughness:.24}));
  diffuser.position.set(-2.05,5.36,0);lamp.add(diffuser);
- const glow=new THREE.PointLight(0xffd99a,1.15,15,1.8);
- glow.position.set(-2.05,5.18,0);lamp.add(glow);
+ // Emissive diffuser supplies the lamp glow without expensive per-pole point lights.
  props.push({group:lamp,x,z});
 }
 // For the north/south avenues, poles sit east and west of the carriageway.
