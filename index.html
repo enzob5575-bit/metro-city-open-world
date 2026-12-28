@@ -116,6 +116,8 @@ for(let gx=-4;gx<4;gx++)for(let gz=-4;gz<4;gz++){
  // sidewalk platform for each modular city block
  const platform=new THREE.Mesh(new THREE.BoxGeometry(27,.22,27),sidewalk);
  platform.position.set(cx,.02,cz);platform.receiveShadow=true;scene.add(platform);
+ // The sidewalk/plaza footprint is a solid boundary: the player stays on streets instead of crossing endless grass.
+ buildingColliders.push({x:cx,z:cz,halfW:13.5,halfD:13.5});
  const count=2+Math.floor(rand()*4);
  for(let n=0;n<count;n++){
   const x=cx+(rand()-.5)*19,z=cz+(rand()-.5)*19;
