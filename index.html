@@ -203,19 +203,38 @@ for(let gx=-3;gx<=3;gx++)for(let gz=-3;gz<=3;gz++){
  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,8,7),leaf);crown.position.y=3;tree.add(crown);
  props.push({group:tree,x,z});
 }
-for(let i=-3;i<=3;i++)for(let j=-6;j<=6;j++){
- if(rand()>.38)continue;
- const x=i*BLOCK+11,z=j*24;
- const lamp=new THREE.Group();lamp.position.set(x,0,z);scene.add(lamp);
- // Lamps sit on the outer edge of the avenue; the arm and light must face inward,
- // toward the roadway (negative local X), not outward onto the sidewalk.
- addToGroup(lamp,.18,5,.18,dark,0,2.5,0);
- addToGroup(lamp,1.55,.14,.14,dark,-.68,4.9,0);
- const head=addToGroup(lamp,.42,.18,.34,mat(0xffe9ad,.28),-1.42,4.78,0);
- head.castShadow=true;
- const glow=new THREE.PointLight(0xffd99a,.75,10,2);
- glow.position.set(-1.42,4.62,0);lamp.add(glow);
+// Streetlights are placed on both sides of both road directions.
+function makeStreetLamp(x,z,rotation){
+ const lamp=new THREE.Group();lamp.position.set(x,0,z);lamp.rotation.y=rotation;scene.add(lamp);
+ // Tapered mast, visible curved outreach arm and a broad downward-facing LED head.
+ const mast=new THREE.Mesh(new THREE.CylinderGeometry(.075,.13,5.2,10),dark);
+ mast.position.y=2.6;mast.castShadow=true;lamp.add(mast);
+ const elbow=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.48,9),dark);
+ elbow.position.set(-.12,5.02,0);elbow.rotation.z=-Math.PI/2;lamp.add(elbow);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.065,.085,1.35,9),dark);
+ arm.position.set(-.78,5.12,0);arm.rotation.z=-Math.PI/2;lamp.add(arm);
+ const brace=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,7),dark);
+ brace.position.set(-.43,4.78,0);brace.rotation.z=.72;lamp.add(brace);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.72,.16,.42),mat(0x333a3d,.5,.3));
+ head.position.set(-1.48,5.02,0);head.castShadow=true;lamp.add(head);
+ const diffuser=new THREE.Mesh(new THREE.BoxGeometry(.59,.035,.32),mat(0xffe6ad,.28));
+ diffuser.position.set(-1.48,4.92,0);lamp.add(diffuser);
+ const glow=new THREE.PointLight(0xffd99a,.65,11,2);
+ glow.position.set(-1.48,4.78,0);lamp.add(glow);
  props.push({group:lamp,x,z});
+}
+// For the north/south avenues, poles sit east and west of the carriageway.
+// The arm points inward; the opposite side is mirrored by a 180-degree turn.
+for(let road=-3;road<=3;road++)for(let n=-5;n<=5;n++){
+ const rz=n*BLOCK;
+ makeStreetLamp(road*BLOCK+11,rz,0);
+ makeStreetLamp(road*BLOCK-11,rz,Math.PI);
+}
+// For east/west avenues, rotate the same lamp toward the roadway.
+for(let road=-3;road<=3;road++)for(let n=-5;n<=5;n++){
+ const rx=n*BLOCK;
+ makeStreetLamp(rx,road*BLOCK+11,Math.PI/2);
+ makeStreetLamp(rx,road*BLOCK-11,-Math.PI/2);
 }
 function addToGroup(g,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;}
 
