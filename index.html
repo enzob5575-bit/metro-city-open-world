@@ -53,8 +53,14 @@ sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;
 scene.add(sun);
 
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const asphalt=mat(0x30383d),sidewalk=mat(0x92999a),grass=mat(0x557b53),lane=mat(0xe8dfbf),
-yellow=mat(0xf4c64c),glass=new THREE.MeshStandardMaterial({color:0x17394a,metalness:.45,roughness:.2}),
+// Procedural asphalt grain gives the road surface variation without external assets.
+const asphaltCanvas=document.createElement('canvas');asphaltCanvas.width=asphaltCanvas.height=256;
+const ac=asphaltCanvas.getContext('2d');ac.fillStyle='#34393d';ac.fillRect(0,0,256,256);
+for(let i=0;i<5200;i++){const v=35+Math.random()*45;ac.fillStyle='rgba('+v+','+v+','+v+',0.22)';const x=Math.random()*256,y=Math.random()*256;ac.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);}
+const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);asphaltTexture.wrapS=asphaltTexture.wrapT=THREE.RepeatWrapping;asphaltTexture.repeat.set(7,28);asphaltTexture.colorSpace=THREE.SRGBColorSpace;
+const asphalt=new THREE.MeshStandardMaterial({color:0x9a9a9a,map:asphaltTexture,roughness:.96});
+const sidewalk=mat(0x92999a),grass=mat(0x557b53),lane=mat(0xe8dfbf),
+yellow=mat(0xf4c64c),glass=new THREE.MeshStandardMaterial({color:0x17394a,metalness:.38,roughness:.16}),
 rubber=mat(0x101315),dark=mat(0x24292b),trunk=mat(0x594333),leaf=mat(0x3f7047);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),grass);
 ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
@@ -96,12 +102,30 @@ for(let gx=-3;gx<3;gx++)for(let gz=-3;gz<3;gz++){
   const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.35,d+.25),dark);roof.position.y=h+.17;group.add(roof);
   // Window bands are separate details and are hidden at distance (LOD).
   const details=new THREE.Group();group.add(details);
-  for(let yy=3.2;yy<h-1.8;yy+=3.6){
-   for(let xx=-w/2+1;xx<w/2-1;xx+=2.15){
-    const win=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.25,.055),glass);
-    win.position.set(xx,yy,d/2+.035);details.add(win);
+  // Repeated windows on all four facades, plus vertical concrete ribs.
+  for(let yy=3.1;yy<h-1.7;yy+=3.45){
+   for(let xx=-w/2+1;xx<w/2-1;xx+=2.05){
+    const win1=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.35,.07),glass);
+    win1.position.set(xx,yy,d/2+.045);details.add(win1);
+    const win2=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.35,.07),glass);
+    win2.position.set(xx,yy,-d/2-.045);details.add(win2);
+   }
+   for(let zz=-d/2+1;zz<d/2-1;zz+=2.05){
+    const win3=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,1.12),glass);
+    win3.position.set(w/2+.045,yy,zz);details.add(win3);
+    const win4=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,1.12),glass);
+    win4.position.set(-w/2-.045,yy,zz);details.add(win4);
    }
   }
+  for(let xx=-w/2+.35;xx<=w/2;xx+=3.1){
+   const rib=new THREE.Mesh(new THREE.BoxGeometry(.16,h,.18),mat(0xd0d0c8,.7));
+   rib.position.set(xx,h/2,d/2+.08);details.add(rib);
+  }
+  // Ground-floor shopfront glazing makes the street level less monolithic.
+  const shop=new THREE.Mesh(new THREE.BoxGeometry(w*.78,2.35,.09),glass);
+  shop.position.set(0,1.35,d/2+.07);details.add(shop);
+  const signPanel=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.42,.12),mat(0x244c60,.55));
+  signPanel.position.set(0,2.8,d/2+.1);details.add(signPanel);
   buildingColliders.push({x,z,halfW:w/2+.6,halfD:d/2+.6});
   cityModules.push({group,details,x,z,h});
  }
@@ -132,6 +156,15 @@ function makeCar(color=0xd51f2a){
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.15),paint);body.position.y=.78;body.castShadow=true;g.add(body);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.96,.18,1.15),paint);hood.position.set(0,1.08,1.35);g.add(hood);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.62,.67,1.95),glass);cabin.position.set(0,1.35,-.22);cabin.castShadow=true;g.add(cabin);
+ // Bumpers, side skirts, mirrors and rear spoiler add recognizable car detailing.
+ addToGroup(g,2.02,.2,.18,dark,0,.58,2.12);addToGroup(g,2.02,.2,.18,dark,0,.58,-2.12);
+ for(const side of [-1,1]){
+  addToGroup(g,.12,.22,2.65,dark,side*1.02,.55,0);
+  addToGroup(g,.22,.16,.35,paint,side*1.02,1.12,.55);
+  addToGroup(g,.12,.12,.42,dark,side*.88,1.18,.55);
+ }
+ addToGroup(g,1.8,.09,.12,dark,0,1.42,-1.25);
+ addToGroup(g,.12,.35,.12,dark,-.72,1.25,-1.25);addToGroup(g,.12,.35,.12,dark,.72,1.25,-1.25);
  const wheels=[];
  for(const x of [-1,1])for(const z of [-1.35,1.35]){
   const pivot=new THREE.Group();pivot.position.set(x,.42,z);g.add(pivot);
