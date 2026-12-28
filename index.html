@@ -34,10 +34,10 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbfd0);
 scene.fog=new THREE.Fog(0x9bbfd0,145,520);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));
+renderer.shadowMap.enabled=false;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -46,7 +46,7 @@ document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xe5f3ff,0x52604e,1.7));
 const sun=new THREE.DirectionalLight(0xffedcf,2.3);
-sun.position.set(-90,150,80);sun.castShadow=true;
+sun.position.set(-90,150,80);sun.castShadow=false;
 sun.shadow.mapSize.set(1536,1536);
 sun.shadow.camera.left=-115;sun.shadow.camera.right=115;
 sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;
@@ -139,58 +139,13 @@ for(let gx=-4;gx<4;gx++)for(let gz=-4;gz<4;gz++){
    const fin=new THREE.Mesh(new THREE.BoxGeometry(.13,h-.5,.22),mat(0xd0d2cc,.65));
    fin.position.set(fx,h/2,d/2+.12);group.add(fin);
   }
-  // Window bands are separate details and are hidden at distance (LOD).
+  // Mobile-optimized facade: windows are baked into shared textures, not thousands of separate meshes.
   const details=new THREE.Group();group.add(details);
-  // Repeated windows on all four facades, plus vertical concrete ribs.
-  for(let yy=3.1;yy<h-1.7;yy+=3.45){
-   for(let xx=-w/2+1;xx<w/2-1;xx+=2.05){
-    const win1=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.35,.07),glass);
-    win1.position.set(xx,yy,d/2+.045);details.add(win1);
-    const win2=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.35,.07),glass);
-    win2.position.set(xx,yy,-d/2-.045);details.add(win2);
-   }
-   for(let zz=-d/2+1;zz<d/2-1;zz+=2.05){
-    const win3=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,1.12),glass);
-    win3.position.set(w/2+.045,yy,zz);details.add(win3);
-    const win4=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,1.12),glass);
-    win4.position.set(-w/2-.045,yy,zz);details.add(win4);
-   }
-  }
-  for(let xx=-w/2+.35;xx<=w/2;xx+=3.1){
-   const rib=new THREE.Mesh(new THREE.BoxGeometry(.16,h,.18),mat(0xd0d0c8,.7));
-   rib.position.set(xx,h/2,d/2+.08);details.add(rib);
-  }
-  // Ground-floor shopfront glazing makes the street level less monolithic.
-  const shop=new THREE.Mesh(new THREE.BoxGeometry(w*.78,2.35,.09),glass);
-  shop.position.set(0,1.35,d/2+.07);details.add(shop);
-  const signPanel=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.42,.12),mat(0x244c60,.55));
-  signPanel.position.set(0,2.8,d/2+.1);details.add(signPanel);
-  // Architectural depth: floor slabs, window frames, balconies and service equipment.
-  for(let floor=1;floor<h-2;floor+=3.45){
-   const slab=new THREE.Mesh(new THREE.BoxGeometry(w+.38,.13,d+.38),mat(0xc5c5bc,.78));
-   slab.position.y=floor;details.add(slab);
-   const awning=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.16,.72),mat([0x263f52,0x7c4438,0x315d50][Math.floor(rand()*3)],.65));
-   awning.position.set(0,floor+.48,d/2+.38);details.add(awning);
-   if(rand()>.52){
-    const balcony=new THREE.Mesh(new THREE.BoxGeometry(w*.56,.08,.72),mat(0x858f91,.45,.55));
-    balcony.position.set(0,floor+.95,d/2+.22);details.add(balcony);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(w*.56,.48,.055),mat(0xb8c0c1,.35,.65));
-    rail.position.set(0,floor+1.2,d/2+.55);details.add(rail);
-   }
-  }
-  // Air-conditioning units and facade-mounted vertical service pipes.
-  for(let unit=0;unit<Math.min(3,Math.floor(w/3));unit++){
-   const acUnit=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.42),mat(0x899497,.72));
-   acUnit.position.set(-w*.32+unit*1.35,3.0+unit%2*3.45,d/2+.25);details.add(acUnit);
-   const fan=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.045,10),dark);
-   fan.rotation.x=Math.PI/2;fan.position.set(acUnit.position.x,acUnit.position.y,d/2+.48);details.add(fan);
-  }
-  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,h,7),mat(0x555f62,.6,.35));
-  pipe.position.set(w/2-.28,h/2,d/2+.16);details.add(pipe);
-  // Glowing shop sign with a readable color block and trim.
-  const signGlow=new THREE.MeshStandardMaterial({color:[0x19a8bb,0xd47a32,0x4a8cbd,0x9c5c9f][Math.floor(rand()*4)],emissive:[0x073d48,0x4b2108,0x102b48,0x32103a][Math.floor(rand()*4)],emissiveIntensity:.65,roughness:.45});
-  const shopSign=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.34,.16),signGlow);
-  shopSign.position.set(0,3.0,d/2+.22);details.add(shopSign);
+  const shop=new THREE.Mesh(new THREE.BoxGeometry(w*.72,2.15,.09),glass);
+  shop.position.set(0,1.25,d/2+.07);details.add(shop);
+  const signGlow=new THREE.MeshStandardMaterial({color:[0x19a8bb,0xd47a32,0x4a8cbd,0x9c5c9f][Math.floor(rand()*4)],emissive:0x102b38,emissiveIntensity:.55,roughness:.5});
+  const shopSign=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.38,.14),signGlow);
+  shopSign.position.set(0,2.55,d/2+.14);details.add(shopSign);
   buildingColliders.push({x,z,halfW:w/2+.6,halfD:d/2+.6});
   cityModules.push({group,details,x,z,h});
  }
@@ -219,7 +174,7 @@ function makeStreetLamp(x,z,rotation){
  brace.position.set(-.63,5.18,0);brace.rotation.z=.72;lamp.add(brace);
  const head=new THREE.Mesh(new THREE.BoxGeometry(1.0,.22,.58),mat(0x59666a,.38,.35));
  head.position.set(-2.05,5.5,0);head.castShadow=true;lamp.add(head);
- const diffuser=new THREE.Mesh(new THREE.BoxGeometry(.82,.055,.43),new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc86b,emissiveIntensity:1.15,roughness:.24}));
+ const diffuser=new THREE.Mesh(new THREE.BoxGeometry(.82,.055,.43),new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc86b,emissiveIntensity:.8,roughness:.24}));
  diffuser.position.set(-2.05,5.36,0);lamp.add(diffuser);
  const glow=new THREE.PointLight(0xffd99a,1.15,15,1.8);
  glow.position.set(-2.05,5.18,0);lamp.add(glow);
@@ -227,7 +182,7 @@ function makeStreetLamp(x,z,rotation){
 }
 // For the north/south avenues, poles sit east and west of the carriageway.
 // The arm points inward; the opposite side is mirrored by a 180-degree turn.
-for(let road=-4;road<=4;road++)for(let n=-8;n<=8;n++){
+for(let road=-4;road<=4;road++)for(let n=-8;n<=8;n+=2){
  const rz=n*BLOCK;
  makeStreetLamp(road*BLOCK+11,rz,0);
  makeStreetLamp(road*BLOCK-11,rz,Math.PI);
