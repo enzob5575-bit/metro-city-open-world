@@ -207,9 +207,14 @@ for(let i=-3;i<=3;i++)for(let j=-6;j<=6;j++){
  if(rand()>.38)continue;
  const x=i*BLOCK+11,z=j*24;
  const lamp=new THREE.Group();lamp.position.set(x,0,z);scene.add(lamp);
+ // Lamps sit on the outer edge of the avenue; the arm and light must face inward,
+ // toward the roadway (negative local X), not outward onto the sidewalk.
  addToGroup(lamp,.18,5,.18,dark,0,2.5,0);
- addToGroup(lamp,1.8,.14,.14,dark,.75,4.9,0);
- addToGroup(lamp,.3,.2,.3,mat(0xffe9ad,.3),1.55,4.8,0);
+ addToGroup(lamp,1.55,.14,.14,dark,-.68,4.9,0);
+ const head=addToGroup(lamp,.42,.18,.34,mat(0xffe9ad,.28),-1.42,4.78,0);
+ head.castShadow=true;
+ const glow=new THREE.PointLight(0xffd99a,.75,10,2);
+ glow.position.set(-1.42,4.62,0);lamp.add(glow);
  props.push({group:lamp,x,z});
 }
 function addToGroup(g,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;}
