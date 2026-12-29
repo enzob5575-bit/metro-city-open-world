@@ -49,6 +49,23 @@ sun.shadow.camera.left=-190;sun.shadow.camera.right=190;sun.shadow.camera.top=19
 sun.shadow.bias=-.00018;scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const asphalt=mat(0x30383d,.96),concrete=mat(0xaaa99f,.94),curbMat=mat(0x777d7b,.92);
+// Texturas PBR CC0 do Poly Haven (asphalt_01): diffuse, normal e roughness.
+const polyLoader=new THREE.TextureLoader();
+polyLoader.setCrossOrigin('anonymous');
+const polyBase='https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_01/asphalt_01_';
+function applyPolyMap(suffix,apply){
+ polyLoader.load(polyBase+suffix+'_1k.png',t=>{
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(18,18);
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  t.colorSpace=suffix==='diff'?THREE.SRGBColorSpace:THREE.NoColorSpace;
+  apply(t);
+ },undefined,()=>{});
+}
+applyPolyMap('diff',t=>{asphalt.map=t;asphalt.needsUpdate=true;});
+applyPolyMap('nor_gl',t=>{asphalt.normalMap=t;asphalt.normalScale.set(.45,.45);asphalt.needsUpdate=true;});
+applyPolyMap('rough',t=>{asphalt.roughnessMap=t;asphalt.needsUpdate=true;});
+
 const grassMat=mat(0x526b4d,1),lineMat=mat(0xe6e2d5,.8),dark=mat(0x141a20,.45,.35);
 const glass=new THREE.MeshPhysicalMaterial({color:0x6d8d9d,roughness:.18,metalness:.25,transparent:true,opacity:.82,clearcoat:1});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1300,1300),grassMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
