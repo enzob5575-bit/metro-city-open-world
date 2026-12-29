@@ -17,7 +17,7 @@
 <body>
 <div id="loading">METRO CITY<small>Preparando o primeiro distrito…</small></div>
 <div id="hud">
- <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.4</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
+ <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.5</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
  <div id="status">Carregando cenário 3D…</div>
  <div id="help">Toque nos controles para dirigir · Arraste a tela para olhar</div>
  <div id="controls">
@@ -49,7 +49,7 @@ function init(){
  const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,48,32),new THREE.MeshBasicMaterial({color:0xa6b5bf,side:THREE.BackSide}));scene.add(sky);
  const ground=box(scene,1600,1,1600,mat(0x77796f),0,-.55,0);ground.receiveShadow=true;
  buildRoads();buildCity();enhanceCity();buildCar();buildTraffic();
- window.addEventListener('resize',resize);bindControls();resize();statusEl.textContent='Distrito urbano ampliado · fachadas, lojas, mobiliário e sombras';loading.style.display='none';clock=new THREE.Clock();requestAnimationFrame(loop);
+ window.addEventListener('resize',resize);bindControls();resize();statusEl.textContent='Cidade expandida · skyline, fachadas comerciais e arquitetura detalhada';loading.style.display='none';clock=new THREE.Clock();requestAnimationFrame(loop);
 }
 function buildRoads(){
  const asphalt=mat(0x30383d),side=mat(0x9a9b91),line=mat(0xe6dfb9),walk=mat(0x85877f);
@@ -63,11 +63,11 @@ function buildRoads(){
 function buildCity(){
  const colors=[0x9a9a91,0x777f87,0xb4aa97,0x657783,0xaaa69e,0x77756e,0xc1b8a6];
  const windowMats=[mat(0x344b58,.4),mat(0x8eaaae,.4),mat(0x293c48,.4)];
- for(let gx=-3;gx<3;gx++)for(let gz=-3;gz<3;gz++){
+ for(let gx=-4;gx<4;gx++)for(let gz=-4;gz<4;gz++){
   const cx=gx*82+41,cz=gz*82+41;
   const count=1+((gx*13+gz*7+80)%2);
   for(let k=0;k<count;k++){
-   const w=18+((gx*5+gz*3+k*7+90)%15),d=18+((gz*9+gx*2+k*5+80)%15),h=12+((Math.abs(gx*17+gz*11+k*23))%8)*5;
+   const w=18+((gx*5+gz*3+k*7+90)%15),d=18+((gz*9+gx*2+k*5+80)%15),seed=Math.abs(gx*17+gz*11+k*23),h=(seed%5===0?62+(seed%7)*8:18+(seed%8)*5);
    const x=cx+(k===0?-18:k===1?17:0),z=cz+(k===0?12:k===1?-16:-22);
    const building=new THREE.Group();building.position.set(x,0,z);scene.add(building);const detailGroup=new THREE.Group();building.add(detailGroup);buildingLods.push({group:building,details:detailGroup,x,z});
    const base=box(building,w,h,d,mat(colors[Math.abs(gx*3+gz*5+k)%colors.length]),0,h/2,0);
@@ -116,7 +116,13 @@ function enhanceCity(){
   }
   // Fachada comercial, marquise e portas envidraçadas.
   box(dg,w*.78,2.65,.16,glass,0,2.0,d/2+.18);
-  box(dg,w*.86,.22,1.15,mat(signColors[n%signColors.length],.48),0,3.55,d/2+.62);
+  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;
+  const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#'+signColors[n%signColors.length].toString(16).padStart(6,'0');signCtx.fillRect(0,0,512,128);
+  signCtx.fillStyle='#f2eee3';signCtx.font='bold 54px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';
+  const storeNames=['MERCADO','CAFÉ CENTRAL','FARMÁCIA','HOTEL METRO','PADARIA','AUTO PEÇAS','RESTAURANTE','LIVRARIA'];signCtx.fillText(storeNames[n%storeNames.length],256,66);
+  const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+  const signMaterial=new THREE.MeshStandardMaterial({map:signTexture,roughness:.55,metalness:.08,emissive:0x111111});
+  box(dg,w*.86,.22,1.15,signMaterial,0,3.55,d/2+.62);
   box(dg,1.35,2.3,.2,dark,-w*.2,1.25,d/2+.22);
   box(dg,w*.9,.16,1.4,metal,0,4.75,d/2+.6);
   // Colunas de fachada, sacadas e cobertura técnica.
@@ -126,8 +132,22 @@ function enhanceCity(){
    box(dg,2,.12,.85,concrete,x,y,d/2+.55);
    box(dg,2,.62,.07,metal,x,y+.32,d/2+.95);
   }
+  // Cornija e platibanda que recortam a silhueta do edifício.
+  box(dg,w+.65,.5,d+.65,concrete,0,h+.22,0);
   box(dg,w*.38,1.8,d*.34,mat(0x777b78),0,h+1.15,0);
   for(let q=0;q<3;q++)box(dg,.9,.55,1.0,metal,-w*.28+q*1.3,h+2.35,-d*.2);
+  // Coroamento escalonado e antenas em edifícios altos.
+  if(h>55){
+   box(dg,w*.62,3.2,d*.62,mat(0x68747a,.48),0,h+3.0,0);
+   box(dg,w*.34,5.5,d*.34,glass,0,h+7.35,0);
+   box(dg,.16,9,.16,metal,w*.18,h+14.5,0);
+   for(let q=0;q<4;q++)box(dg,w*.7,.18,.22,metal,0,h+1.0+q*.72,d*.34);
+  }
+  // Unidades de ar-condicionado e tubulações visíveis nas laterais.
+  for(let q=0;q<2;q++){
+   box(dg,.8,.65,.62,metal,w/2+.38,2.4+q*3.2,-d*.22);
+   box(dg,.08,.08,2.8,metal,w/2+.3,1.7,-d*.1);
+  }
  }
  // Travessias, faixas de retenção e drenagem nas principais esquinas.
  const roadLine=mat(0xe2ddc8,.7),yellow=mat(0xd1a84d,.7),drain=mat(0x30383a,.8);
