@@ -6,7 +6,7 @@
 <title>Metro City — Open World</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;color:#fff;touch-action:none}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none}#brand{position:absolute;top:12px;left:12px;background:#101820d9;padding:10px 13px;border:1px solid #ffffff35;border-radius:10px;font-weight:800;letter-spacing:1px;font-size:14px}#speed{position:absolute;right:12px;top:12px;background:#101820e8;border:1px solid #ffffff40;border-radius:12px;padding:8px 13px;text-align:center;min-width:82px}#speed strong{font-size:24px;display:block}#speed small{opacity:.75}#map{position:absolute;right:12px;bottom:14px;width:112px;height:112px;border:2px solid #ffffffaa;border-radius:50%;background:#17232b;box-shadow:0 2px 14px #0008}#help{position:absolute;left:12px;bottom:14px;background:#101820c9;padding:8px 10px;border-radius:8px;font-size:11px;max-width:195px;line-height:1.35}#controls{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;align-items:end}.pad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:4px}.ctrl{border:1px solid #ffffff80;background:#142532d9;color:white;border-radius:13px;font-size:21px;font-weight:bold;touch-action:none;user-select:none}.ctrl:active,.ctrl.on{background:#1689cacc}.pedals{display:flex;gap:7px}.pedals button{width:61px;height:61px;border-radius:50%;font-size:11px}.pedals .go{background:#16834acc}.pedals .brake{background:#a83232cc}@media(min-width:850px){#controls{opacity:.7}#help{font-size:13px;max-width:240px}}
+#hud{position:fixed;inset:0;pointer-events:none}#brand{position:absolute;top:12px;left:12px;background:#101820d9;padding:10px 13px;border:1px solid #ffffff35;border-radius:10px;font-weight:800;letter-spacing:1px;font-size:14px}#speed{position:absolute;right:12px;top:12px;background:#101820e8;border:1px solid #ffffff40;border-radius:12px;padding:8px 13px;text-align:center;min-width:82px}#speed strong{font-size:24px;display:block}#speed small{opacity:.75}#map{position:absolute;right:12px;top:76px;width:94px;height:94px;border:2px solid #ffffffaa;border-radius:50%;background:#17232b;box-shadow:0 2px 14px #0008}#help{position:absolute;left:12px;bottom:14px;background:#101820c9;padding:8px 10px;border-radius:8px;font-size:11px;max-width:195px;line-height:1.35}#controls{position:absolute;bottom:18px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:auto;align-items:end}.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:4px}.ctrl{border:1px solid #ffffff80;background:#142532e8;color:white;border-radius:13px;font-size:21px;font-weight:bold;touch-action:none;user-select:none}.ctrl:active,.ctrl.on{background:#1689cacc}.pedals{display:flex;gap:8px}.pedals button{width:66px;height:66px;border-radius:50%;font-size:11px}.pedals .go{background:#16834acc}.pedals .brake{background:#a83232cc}@media(max-width:700px){#help{display:none}#map{width:82px;height:82px;top:78px;right:10px}#controls{bottom:20px;left:10px;right:10px}.pad{grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px}.pedals button{width:58px;height:58px;font-size:10px}}@media(min-width:850px){#controls{opacity:.7}#map{top:auto;bottom:14px;width:112px;height:112px}#help{font-size:13px;max-width:240px}}
 </style>
 </head>
 <body>
@@ -32,7 +32,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
    CCD is approximated with swept movement tests to reduce tunnelling at speed. */
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbfd0);
-scene.fog=new THREE.Fog(0x9bbfd0,145,520);
+scene.fog=new THREE.Fog(0x9bbfd0,210,680);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
@@ -83,11 +83,26 @@ for(let i=-4;i<=4;i++){
   const c=new THREE.Mesh(new THREE.PlaneGeometry(5,.16),lane);c.rotation.x=-Math.PI/2;c.position.set(k*BLOCK,.021,p+ROAD*.28);scene.add(c);
   const d=new THREE.Mesh(new THREE.PlaneGeometry(5,.16),lane);d.rotation.x=-Math.PI/2;d.position.set(k*BLOCK,.021,p-ROAD*.28);scene.add(d);
  }
- // Crosswalk bars at every major intersection.
- for(const side of [-1,1])for(let n=-3;n<=3;n++){
-  const z=p+side*6.8, x=p+side*6.8;
-  const stripeA=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.48),lane);stripeA.rotation.x=-Math.PI/2;stripeA.position.set(n*1.45,.025,z);scene.add(stripeA);
-  const stripeB=new THREE.Mesh(new THREE.PlaneGeometry(.48,1.05),lane);stripeB.rotation.x=-Math.PI/2;stripeB.position.set(x,n*1.45,.025);scene.add(stripeB);
+ // Dashed center lines; intersections are marked separately below.
+ for(let n=-8;n<=8;n++){
+  const z=n*BLOCK;
+  const centerV=new THREE.Mesh(new THREE.PlaneGeometry(.18,3.2),yellow);
+  centerV.rotation.x=-Math.PI/2;centerV.position.set(p,.022,z);scene.add(centerV);
+  const centerH=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.18),yellow);
+  centerH.rotation.x=-Math.PI/2;centerH.position.set(z,.023,p);scene.add(centerH);
+ }
+}
+// Correctly place zebra crossings at every grid intersection (both road directions).
+for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++){
+ const cx=ix*BLOCK,cz=iz*BLOCK;
+ for(let n=-3;n<=3;n++){
+  const offset=n*1.45;
+  const across=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.48),lane);
+  across.rotation.x=-Math.PI/2;across.position.set(cx+offset,.028,cz-6.8);scene.add(across);
+  const across2=across.clone();across2.position.z=cz+6.8;scene.add(across2);
+  const along=new THREE.Mesh(new THREE.PlaneGeometry(.48,1.05),lane);
+  along.rotation.x=-Math.PI/2;along.position.set(cx-6.8,.029,cz+offset);scene.add(along);
+  const along2=along.clone();along2.position.x=cx+6.8;scene.add(along2);
  }
 }
 // Deterministic pseudo-random generation keeps the city layout stable.
@@ -181,13 +196,13 @@ function makeStreetLamp(x,z,rotation){
 }
 // For the north/south avenues, poles sit east and west of the carriageway.
 // The arm points inward; the opposite side is mirrored by a 180-degree turn.
-for(let road=-4;road<=4;road++)for(let n=-8;n<=8;n+=2){
+for(let road=-4;road<=4;road++)for(let n=-4;n<=4;n+=4){
  const rz=n*BLOCK;
  makeStreetLamp(road*BLOCK+11,rz,0);
  makeStreetLamp(road*BLOCK-11,rz,Math.PI);
 }
 // For east/west avenues, rotate the same lamp toward the roadway.
-for(let road=-4;road<=4;road++)for(let n=-8;n<=8;n++){
+for(let road=-4;road<=4;road++)for(let n=-4;n<=4;n+=4){
  const rx=n*BLOCK;
  makeStreetLamp(rx,road*BLOCK+11,-Math.PI/2);
  makeStreetLamp(rx,road*BLOCK-11,Math.PI/2);
@@ -263,6 +278,7 @@ for(let i=0;i<24;i++){
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('.ctrl.on').forEach(b=>b.classList.remove('on'));});
 document.querySelectorAll('[data-key]').forEach(b=>{
  const k=b.dataset.key;
  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on')};
@@ -283,7 +299,8 @@ function collides(from,to){
  for(const o of buildingColliders){
   const closestX=THREE.MathUtils.clamp(to.x,o.x-o.halfW,o.x+o.halfW);
   const closestZ=THREE.MathUtils.clamp(to.z,o.z-o.halfD,o.z+o.halfD);
-  if(Math.hypot(to.x-closestX,to.z-closestZ)<1.35)return true;
+  if(Math.abs(to.x-o.x)>o.halfW+3||Math.abs(to.z-o.z)>o.halfD+3)continue;
+   if(Math.hypot(to.x-closestX,to.z-closestZ)<1.55)return true;
   if(segmentDistanceXZ(from,to,new THREE.Vector3(o.x,0,o.z))<Math.max(o.halfW,o.halfD)+1.0 &&
      to.x>o.x-o.halfW-1&&to.x<o.x+o.halfW+1&&to.z>o.z-o.halfD-1&&to.z<o.z+o.halfD+1)return true;
  }
@@ -341,7 +358,7 @@ function drawMap(){
 }
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);update(dt);drawMap();renderer.render(scene,camera);}
 loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));});
 </script>
 </body>
 </html>
