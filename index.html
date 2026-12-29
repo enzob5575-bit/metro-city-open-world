@@ -26,11 +26,11 @@
  </div>
 </div>
 <script>
-window.addEventListener('error',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e se o navegador permite WebGL.</small>';document.querySelector('#status').textContent='O Three.js não iniciou. Recarregue a página após verificar a conexão.';}});
-window.addEventListener('unhandledrejection',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e tente novamente.</small>';document.querySelector('#status').textContent='Falha ao carregar um recurso 3D.';}});
+window.addEventListener('error',(ev)=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='ERRO AO CARREGAR O JOGO<small>WebGL pode estar ativo; identificando a falha.</small>';document.querySelector('#status').textContent='Erro do navegador: '+(ev.message||'falha ao carregar módulo ou recurso');}});
+window.addEventListener('unhandledrejection',(ev)=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){const msg=String(ev.reason?.message||ev.reason||'recurso 3D');l.innerHTML='ERRO AO CARREGAR O JOGO<small>WebGL pode estar ativo; veja o detalhe abaixo.</small>';document.querySelector('#status').textContent='Falha de carregamento: '+msg;}});
 </script>
 <script type="module">
-import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+let THREE;\ntry{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');}\ncatch(primaryError){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js');}catch(fallbackError){throw new Error('Não foi possível baixar o Three.js. CDN principal: '+primaryError.message+'; CDN alternativo: '+fallbackError.message);}}
 const statusEl=document.querySelector('#status'), speedEl=document.querySelector('#speed'), loading=document.querySelector('#loading');
 let scene,camera,renderer,car,carBody,wheels=[],frontWheelPivots=[],clock,speed=0,steer=0,heading=0,camYaw=0,camPitch=.22,drag=null,bodyRoll=0,rpm=850;
 const input={left:false,right:false,gas:false,brake:false,handbrake:false},obstacles=[],buildingLods=[];
@@ -322,6 +322,6 @@ function loop(){
  document.querySelector('#gear').textContent=speed<-.5?'R':speed>.5?'D':'N';
  renderer.render(scene,camera);
 }
-try{init();}catch(e){console.error(e);loading.innerHTML='NÃO FOI POSSÍVEL INICIAR<small>Atualize a página e verifique se o navegador permite WebGL.</small>';statusEl.textContent='Falha ao iniciar o motor 3D: '+e.message;}
+try{init();}catch(e){console.error(e);loading.innerHTML='ERRO AO INICIAR O METRO CITY<small>O navegador passou no teste básico de WebGL; veja o detalhe abaixo.</small>';statusEl.textContent='Erro real de inicialização: '+e.message;}
 </script>
 </body></html>
