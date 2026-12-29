@@ -3,11 +3,12 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bb8c5;font-family:Arial,sans-serif}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #111}#brand{position:absolute;top:16px;left:16px;font-size:13px;letter-spacing:3px;font-weight:800}#brand span{display:block;font-size:9px;letter-spacing:2px;color:#c9e6f1;margin-top:4px}#speed{position:absolute;right:18px;bottom:22px;text-align:right;font-size:12px;letter-spacing:2px}#speed b{display:block;font-size:36px;letter-spacing:0}#help{position:absolute;left:16px;bottom:18px;font-size:11px;opacity:.85}#map{position:absolute;right:14px;top:14px;width:112px;height:112px;border:2px solid #ffffffaa;border-radius:50%;background:#16232b99}#touch{position:fixed;inset:auto 0 18px;display:none;justify-content:space-between;padding:0 18px;pointer-events:none}#touch button{pointer-events:auto;width:62px;height:62px;border:1px solid #ffffff88;border-radius:50%;background:#111a;color:#fff;font-size:23px;touch-action:none}#touch .cluster{display:flex;gap:10px;align-items:end}#touch .right{display:flex;gap:10px;align-items:end}#touch button:active{background:#ffffff55}@media(max-width:800px){#touch{display:flex}#help{display:none}#map{width:88px;height:88px}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#18232b;color:white;z-index:5;letter-spacing:2px}#loading small{display:block;text-align:center;margin-top:12px;color:#b8cbd4;letter-spacing:1px}
-</style></head><body><div id="loading">METRO CITY<small>PREPARANDO O BAIRRO</small></div>
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="loading">METRO CITY<small>PREPARANDO O BAIRRO</small></div>
 <div id="hud"><div id="brand">METRO CITY<span>NEW DISTRICT • OPEN WORLD</span></div><canvas id="map" width="220" height="220"></canvas><div id="speed"><b id="kmh">0</b>KM/H</div><div id="help">WASD / SETAS • ESPAÇO FREIA</div><div style="position:absolute;left:16px;top:62px;font-size:9px;letter-spacing:1px;opacity:.65">THREE.JS • METRO CITY</div></div>
 <div id="touch"><div class="cluster"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div class="right"><button data-k="ArrowDown">▼</button><button data-k="ArrowUp">▲</button></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm';
 await RAPIER.init();
 const physicsWorld=new RAPIER.World({x:0,y:-9.81,z:0});physicsWorld.timestep=1/60;physicsWorld.integrationParameters.maxCcdSubsteps=4;
@@ -118,6 +119,9 @@ trafficSignal(-13,13,3*Math.PI/4);trafficSignal(13,-13,-Math.PI/4);
 
 function carModel(color){const g=new THREE.Group();const body=mat(color,.34,.48);cube(g,2.2,.65,4.5,body,0,.75,0);const cabin=cube(g,1.75,.72,2.2,glass,0,1.35,-.15);cabin.material=glass;cube(g,1.95,.12,1.1,body,0,1.72,-.25);for(const x of [-1,1])for(const z of [-1.45,1.45]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,24),dark);w.rotation.z=Math.PI/2;w.position.set(x*1.08,.48,z);w.castShadow=true;g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.27,20),mat(0xb6b9b7,.3,.8));hub.rotation.z=Math.PI/2;hub.position.copy(w.position);g.add(hub);}for(const x of [-.68,.68]){cube(g,.38,.18,.08,mat(0xfff1d0,.25),x,.83,2.27,false);cube(g,.38,.18,.08,mat(0xd32d25,.35),x,.83,-2.27,false);}return g;}
 const player=carModel(0xb5221e);scene.add(player);player.position.set(0,0,5);
+// Modelos feitos no Blender e exportados em GLB substituem o carro procedural quando presentes.
+const gltfLoader=new GLTFLoader();
+fetch('./assets/metro-city-sports-car.glb',{method:'HEAD'}).then(r=>{if(r.ok)gltfLoader.load('./assets/metro-city-sports-car.glb',g=>{const model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});player.clear();player.add(model);},undefined,()=>{});}).catch(()=>{});
 // Chassi dinâmico com CCD; as rodas recebem suspensão e forças de tração independentes.
 const carBody=physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.02,5).setCcdEnabled(true).setCanSleep(false).setLinearDamping(.16).setAngularDamping(2.4));
 physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(1.08,.38,2.18).setTranslation(0,.78,0).setDensity(180).setFriction(.55).setRestitution(.04),carBody);
