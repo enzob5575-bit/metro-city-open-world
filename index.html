@@ -14,7 +14,7 @@
 <div id="loading">METRO CITY<small>RECONSTRUINDO A CIDADE • 3D OPEN WORLD</small></div>
 <div id="hud"><div id="brand">METRO CITY<small>OPEN WORLD • REBUILD 01</small></div><canvas id="map" width="220" height="220"></canvas><div id="mission"><b id="missionTitle">LIVRE EXPLORAÇÃO</b><span id="missionText">Dirija pela cidade e descubra novos bairros.</span></div><div id="stats"><div id="speed">000 <span>KM/H</span></div><div id="gear">D • SPORT</div><div id="nitroMeter"><span>TURBO</span><div><i id="nitroFill"></i></div></div></div><div id="actions"><button id="weather">CLIMA: SECO</button><button id="time">HORÁRIO: DIA</button><button id="cars">VEÍCULOS</button><button id="race">INICIAR CORRIDA</button></div></div>
 <div id="touch"><div class="cluster"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div class="cluster"><button data-key="ArrowDown">▼</button><button class="gas" data-key="ArrowUp">▲</button><button class="boost" data-key="Shift">⚡</button></div></div>
-<div id="menu"><h1>METRO CITY</h1><p>Uma cidade aberta para explorar. Dirija, participe de corridas e descubra os distritos. A versão inicial prioriza direção 3D e desempenho em celulares.</p><button id="start">ENTRAR NA CIDADE</button><p id="mobileHint">No celular: use os controles na tela. No computador: WASD ou setas.</p></div><div id="toast"></div>
+<div id="menu"><h1>METRO CITY</h1><p>Uma cidade aberta para explorar. Dirija, participe de corridas e descubra os distritos. A versão inicial prioriza direção 3D e desempenho em celulares.</p><button id="start" onclick="window.metroStartRequested=true;this.textContent='CARREGANDO CIDADE...'">ENTRAR NA CIDADE</button><p id="mobileHint">No celular: use os controles na tela. No computador: WASD ou setas.</p></div><div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
 import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm';
@@ -22,7 +22,7 @@ await RAPIER.init();
 document.getElementById('loading').style.display='none';
 
 const $=id=>document.getElementById(id);
-let started=false,startRequested=false,gameReady=false;
+let started=false,startRequested=!!window.metroStartRequested,gameReady=false;
 $('start').addEventListener('click',e=>{e.preventDefault();startRequested=true;if(gameReady)window.metroEnterCity();else{$('start').textContent='CARREGANDO CIDADE...';$('menu').querySelector('p').textContent='Aguarde a cidade terminar de carregar. A entrada será automática.';}},{passive:false});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb8c8);
