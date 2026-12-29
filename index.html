@@ -26,7 +26,11 @@
  </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script>\nwindow.addEventListener('error',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e se o navegador permite WebGL.</small>';document.querySelector('#status').textContent='O Three.js não iniciou. Recarregue a página após verificar a conexão.';}});\nwindow.addEventListener('unhandledrejection',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e tente novamente.</small>';document.querySelector('#status').textContent='Falha ao carregar um recurso 3D.';}});\n</script>\n<script type="module">
+<script>
+window.addEventListener('error',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e se o navegador permite WebGL.</small>';document.querySelector('#status').textContent='O Three.js não iniciou. Recarregue a página após verificar a conexão.';}});
+window.addEventListener('unhandledrejection',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e tente novamente.</small>';document.querySelector('#status').textContent='Falha ao carregar um recurso 3D.';}});
+</script>
+<script type="module">
 import * as THREE from 'three';
 const statusEl=document.querySelector('#status'), speedEl=document.querySelector('#speed'), loading=document.querySelector('#loading');
 let scene,camera,renderer,car,carBody,wheels=[],clock,last=0,speed=0,steer=0,heading=0,camYaw=0,camPitch=.22,drag=null;
