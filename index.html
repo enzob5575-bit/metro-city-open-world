@@ -17,7 +17,7 @@
 <body>
 <div id="loading">METRO CITY<small>Preparando o primeiro distrito…</small></div>
 <div id="hud">
- <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · PROTÓTIPO 0.1</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
+ <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.2</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
  <div id="status">Carregando cenário 3D…</div>
  <div id="help">Toque nos controles para dirigir · Arraste a tela para olhar</div>
  <div id="controls">
@@ -110,7 +110,7 @@ function buildCar(){
   const pivot=new THREE.Group();pivot.position.set(x,.43,z);car.add(pivot);
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),rubber);wheel.rotation.z=Math.PI/2;pivot.add(wheel);wheels.push(wheel);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.29,12),metal);hub.rotation.z=Math.PI/2;pivot.add(hub);
-  for(let spoke=0;spoke<5;spoke++){const a=spoke*Math.PI*2/5;const bar=box(pivot,.045,.26,.045,metal,x<0?0:0,.43,0);bar.position.set(0,.43,0);bar.rotation.x=a;}
+  for(let spoke=0;spoke<5;spoke++){const a=spoke*Math.PI*2/5;const bar=box(pivot,.045,.26,.045,metal,0,0,0);bar.rotation.x=a;}
   if(z>0)frontWheelPivots.push(pivot);
  }
  car.position.set(0,0,0);
@@ -160,12 +160,15 @@ function loop(){
  car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;
  car.position.x=clamp(car.position.x,-350,350);car.position.z=clamp(car.position.z,-350,350);
  let hit=false;for(const o of obstacles){if(Math.abs(car.position.x-o.x)<o.hw+1.1&&Math.abs(car.position.z-o.z)<o.hd+2){hit=true;break;}}
+ for(const t of traffic){const dx=car.position.x-t.mesh.position.x,dz=car.position.z-t.mesh.position.z;if(dx*dx+dz*dz<10){hit=true;break;}}
  if(hit){car.position.copy(old);speed*= -.12;}
  car.rotation.y=heading;wheels.forEach(w=>w.rotation.x-=speed*dt*1.8);
  const brakeGlow=input.brake||input.handbrake;carBody.children.forEach(o=>{if(o.material&&o.material.emissive&&o.material.color.getHex()===0x8e1714)o.material.emissiveIntensity=brakeGlow?1.1:.25;});
  traffic.forEach(t=>{t.mesh.position.x+=t.dir*dt*8;if(t.mesh.position.x>340)t.mesh.position.x=-340;if(t.mesh.position.x< -340)t.mesh.position.x=340;});
- const target=new THREE.Vector3(car.position.x-Math.sin(heading+camYaw)*13,5+camPitch*10,car.position.z-Math.cos(heading+camYaw)*13);
+ const cameraDistance=13+Math.min(absSpeed*.12,5);
+ const target=new THREE.Vector3(car.position.x-Math.sin(heading+camYaw)*cameraDistance,5+camPitch*10+Math.min(absSpeed*.025,1.2),car.position.z-Math.cos(heading+camYaw)*cameraDistance);
  camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
+ const desiredFov=62+Math.min(absSpeed*.12,7);camera.fov=THREE.MathUtils.damp(camera.fov,desiredFov,2,dt);camera.updateProjectionMatrix();
  speedEl.textContent=Math.round(Math.abs(speed)*3.6);
  document.querySelector('#rpm').textContent=Math.round(rpm/100)*100;
  document.querySelector('#gear').textContent=speed<-.5?'R':speed>.5?'D':'N';
