@@ -26,7 +26,7 @@
  </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
+<script>\nwindow.addEventListener('error',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e se o navegador permite WebGL.</small>';document.querySelector('#status').textContent='O Three.js não iniciou. Recarregue a página após verificar a conexão.';}});\nwindow.addEventListener('unhandledrejection',()=>{const l=document.querySelector('#loading');if(l&&l.style.display!=='none'){l.innerHTML='FALHA AO CARREGAR O MOTOR 3D<small>Verifique a internet e tente novamente.</small>';document.querySelector('#status').textContent='Falha ao carregar um recurso 3D.';}});\n</script>\n<script type="module">
 import * as THREE from 'three';
 const statusEl=document.querySelector('#status'), speedEl=document.querySelector('#speed'), loading=document.querySelector('#loading');
 let scene,camera,renderer,car,carBody,wheels=[],clock,last=0,speed=0,steer=0,heading=0,camYaw=0,camPitch=.22,drag=null;
@@ -57,29 +57,27 @@ function buildRoads(){
 function buildCity(){
  const colors=[0x9a9a91,0x777f87,0xb4aa97,0x657783,0xaaa69e,0x77756e,0xc1b8a6];
  const windowMats=[mat(0x344b58,.4),mat(0x8eaaae,.4),mat(0x293c48,.4)];
- for(let gx=-4;gx<4;gx++)for(let gz=-4;gz<4;gz++){
+ for(let gx=-3;gx<3;gx++)for(let gz=-3;gz<3;gz++){
   const cx=gx*82+41,cz=gz*82+41;
-  const count=1+((gx*13+gz*7+80)%3);
+  const count=1+((gx*13+gz*7+80)%2);
   for(let k=0;k<count;k++){
    const w=18+((gx*5+gz*3+k*7+90)%15),d=18+((gz*9+gx*2+k*5+80)%15),h=12+((Math.abs(gx*17+gz*11+k*23))%8)*5;
    const x=cx+(k===0?-18:k===1?17:0),z=cz+(k===0?12:k===1?-16:-22);
    const building=new THREE.Group();building.position.set(x,0,z);scene.add(building);
    const base=box(building,w,h,d,mat(colors[Math.abs(gx*3+gz*5+k)%colors.length]),0,h/2,0);
    box(building,w+1,.8,d+1,mat(0x4b5355),0,h+.4,0);
-   // Faixas de janelas simples, com geometria reduzida para celulares.
+   // Faixas de fachada: poucos objetos para reduzir draw calls no celular.
+   const bandMat=windowMats[Math.abs(gx+gz+k)%windowMats.length];
    for(let floor=1;floor<Math.floor(h/3);floor+=2){
-    for(let side=0;side<2;side++)for(let n=-1;n<=1;n++){
-     const xx=side===0?-w/2-.012:w/2+.012,zz=n*d*.27;
-     const win=box(building,.035,1.05,2.1,windowMats[(floor+n+4+side)%3],xx,floor*3,zz);
-     win.rotation.y=side===0?0:Math.PI;
-    }
+    box(building,w*.72,.75,.045,bandMat,0,floor*3,d/2+.025);
+    box(building,.045,.75,d*.72,bandMat,w/2+.025,floor*3,0);
    }
    obstacles.push({x,z,hw:w/2+1,hd:d/2+1});
   }
  }
  // árvores de rua como volumes leves
  const trunk=mat(0x59452f),leaf=mat(0x42654a);
- for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)for(const s of [-1,1]){
+ for(let i=-3;i<=3;i+=2)for(let j=-3;j<=3;j+=2)for(const s of [-1,1]){
   const x=i*82+s*13,z=j*82+24;
   if(Math.abs(x)<16&&Math.abs(z)<16)continue;
   box(scene,.8,3,.8,trunk,x,1.5,z);
