@@ -17,12 +17,12 @@
 <body>
 <div id="loading">METRO CITY<small>Preparando o primeiro distrito…</small></div>
 <div id="hud">
- <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · PROTÓTIPO 0.1</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><button id="reset">REINICIAR CARRO</button></div></div>
+ <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · PROTÓTIPO 0.1</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
  <div id="status">Carregando cenário 3D…</div>
  <div id="help">Toque nos controles para dirigir · Arraste a tela para olhar</div>
  <div id="controls">
   <div class="cluster"><button class="btn" data-control="left">◀</button><button class="btn" data-control="right">▶</button></div>
-  <div class="cluster"><button class="btn brake" data-control="brake">Ⅱ<small>FREIO</small></button><button class="btn gas" data-control="gas">▲<small>ACELERAR</small></button></div>
+  <div class="cluster"><button class="btn brake" data-control="brake">Ⅱ<small>FREIO / RÉ</small></button><button class="btn" data-control="handbrake">P<small>FREIO MÃO</small></button><button class="btn gas" data-control="gas">▲<small>ACELERAR</small></button></div>
  </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -33,8 +33,8 @@ window.addEventListener('unhandledrejection',()=>{const l=document.querySelector
 <script type="module">
 import * as THREE from 'three';
 const statusEl=document.querySelector('#status'), speedEl=document.querySelector('#speed'), loading=document.querySelector('#loading');
-let scene,camera,renderer,car,carBody,wheels=[],clock,last=0,speed=0,steer=0,heading=0,camYaw=0,camPitch=.22,drag=null;
-const input={left:false,right:false,gas:false,brake:false},obstacles=[];
+let scene,camera,renderer,car,carBody,wheels=[],frontWheelPivots=[],clock,speed=0,steer=0,heading=0,camYaw=0,camPitch=.22,drag=null,bodyRoll=0,rpm=850;
+const input={left:false,right:false,gas:false,brake:false,handbrake:false},obstacles=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.04});}
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;}
@@ -90,16 +90,28 @@ function buildCity(){
 }
 function buildCar(){
  car=new THREE.Group();scene.add(car);
- const paint=mat(0x1b6f9e,.32),glass=mat(0x182b35,.22),rubber=mat(0x17191a),metal=mat(0xaeb9bd,.35);
+ const paint=mat(0x145b83,.28),glass=new THREE.MeshPhysicalMaterial({color:0x152a35,roughness:.16,metalness:.18,clearcoat:.8,clearcoatRoughness:.12}),rubber=mat(0x111315,.95),metal=mat(0xaeb9bd,.28);
  carBody=new THREE.Group();car.add(carBody);
- box(carBody,2.15,.62,4.5,paint,0,.78,0);
- box(carBody,1.72,.72,2.15,glass,0,1.38,-.25);
- box(carBody,1.8,.13,1.2,paint,0,1.79,-.25);
- box(carBody,.18,.18,.1,mat(0xf7e8c4),-.78,.85,2.27);box(carBody,.18,.18,.1,mat(0xf7e8c4),.78,.85,2.27);
- box(carBody,.22,.2,.1,mat(0xb72f2b),-.78,.85,-2.27);box(carBody,.22,.2,.1,mat(0xb72f2b),.78,.85,-2.27);
+ box(carBody,2.12,.58,4.45,paint,0,.76,0);
+ box(carBody,1.74,.12,2.4,paint,0,1.72,-.25);
+ box(carBody,1.72,.68,2.12,glass,0,1.35,-.22);
+ box(carBody,.11,.48,2.05,paint,-.86,1.36,-.22);box(carBody,.11,.48,2.05,paint,.86,1.36,-.22);
+ box(carBody,1.82,.14,.14,mat(0x101820,.5),0,.77,2.28);
+ box(carBody,1.82,.16,.16,mat(0x172027,.5),0,.68,-2.28);
+ box(carBody,1.15,.12,.08,metal,0,.84,2.34);
+ box(carBody,.12,.12,.12,metal,-1.02,1.22,.9);box(carBody,.12,.12,.12,metal,1.02,1.22,.9);
+ box(carBody,.08,.08,.5,mat(0x101820),-.98,1.42,-.65);box(carBody,.08,.08,.5,mat(0x101820),.98,1.42,-.65);
+ const headMat=new THREE.MeshStandardMaterial({color:0xfff1cf,emissive:0xffd98a,emissiveIntensity:.35});
+ const tailMat=new THREE.MeshStandardMaterial({color:0x8e1714,emissive:0x9d100b,emissiveIntensity:.25});
+ box(carBody,.28,.17,.1,headMat,-.76,.88,2.26);box(carBody,.28,.17,.1,headMat,.76,.88,2.26);
+ box(carBody,.3,.18,.1,tailMat,-.76,.86,-2.26);box(carBody,.3,.18,.1,tailMat,.76,.86,-2.26);
+ const brakeLights=[...carBody.children].filter(o=>o.material===tailMat);
  for(const x of [-1.12,1.12])for(const z of [-1.45,1.45]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.43,z);car.add(wheel);wheels.push(wheel);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.29,10),metal);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);
+  const pivot=new THREE.Group();pivot.position.set(x,.43,z);car.add(pivot);
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),rubber);wheel.rotation.z=Math.PI/2;pivot.add(wheel);wheels.push(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.29,12),metal);hub.rotation.z=Math.PI/2;pivot.add(hub);
+  for(let spoke=0;spoke<5;spoke++){const a=spoke*Math.PI*2/5;const bar=box(pivot,.045,.26,.045,metal,x<0?0:0,.43,0);bar.position.set(0,.43,0);bar.rotation.x=a;}
+  if(z>0)frontWheelPivots.push(pivot);
  }
  car.position.set(0,0,0);
 }
@@ -129,21 +141,34 @@ function bindControls(){
 function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);
- const accel=input.gas?22:0,brake=input.brake?34:0;
- speed+=accel*dt;speed-=Math.sign(speed)*brake*dt;speed*=Math.pow(.986,dt*60);speed=clamp(speed,-10,48);
+ const absSpeed=Math.abs(speed);
+ const forwardMax=48,reverseMax=11;
+ const engineTorque=22*(1-clamp(absSpeed/forwardMax,0,1)*.58);
+ if(input.gas){if(speed< -1)speed=Math.min(0,speed+36*dt);else speed+=engineTorque*dt;}
+ if(input.brake){if(speed>1)speed=Math.max(0,speed-42*dt);else speed=Math.max(-reverseMax,speed-13*dt);}
+ if(input.handbrake)speed*=Math.pow(.78,dt*60);
+ speed*=Math.pow(input.gas||input.brake? .996:.982,dt*60);speed=clamp(speed,-reverseMax,forwardMax);
  const steerInput=(input.left?1:0)-(input.right?1:0);
- steer=THREE.MathUtils.damp(steer,steerInput,8,dt);
- heading+=steer*(speed/48)*1.65*dt;
+ steer=THREE.MathUtils.damp(steer,steerInput,6,dt);
+ const steeringAuthority=clamp(absSpeed/7,0,1);
+ heading+=steer*steeringAuthority*(speed>=0?1:-1)*1.35*dt;
+ frontWheelPivots.forEach(p=>p.rotation.y=steer*.42);
+ bodyRoll=THREE.MathUtils.damp(bodyRoll,-steer*clamp(absSpeed/48,0,1)*.075,5,dt);
+ carBody.rotation.z=bodyRoll;
+ rpm=THREE.MathUtils.damp(rpm,850+(input.gas?Math.max(0,speed)*105:absSpeed*55)+(input.brake?250:0),4,dt);
  const old=car.position.clone();
  car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;
  car.position.x=clamp(car.position.x,-350,350);car.position.z=clamp(car.position.z,-350,350);
  let hit=false;for(const o of obstacles){if(Math.abs(car.position.x-o.x)<o.hw+1.1&&Math.abs(car.position.z-o.z)<o.hd+2){hit=true;break;}}
- if(hit){car.position.copy(old);speed*= -.18;}
+ if(hit){car.position.copy(old);speed*= -.12;}
  car.rotation.y=heading;wheels.forEach(w=>w.rotation.x-=speed*dt*1.8);
+ const brakeGlow=input.brake||input.handbrake;carBody.children.forEach(o=>{if(o.material&&o.material.emissive&&o.material.color.getHex()===0x8e1714)o.material.emissiveIntensity=brakeGlow?1.1:.25;});
  traffic.forEach(t=>{t.mesh.position.x+=t.dir*dt*8;if(t.mesh.position.x>340)t.mesh.position.x=-340;if(t.mesh.position.x< -340)t.mesh.position.x=340;});
  const target=new THREE.Vector3(car.position.x-Math.sin(heading+camYaw)*13,5+camPitch*10,car.position.z-Math.cos(heading+camYaw)*13);
  camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
  speedEl.textContent=Math.round(Math.abs(speed)*3.6);
+ document.querySelector('#rpm').textContent=Math.round(rpm/100)*100;
+ document.querySelector('#gear').textContent=speed<-.5?'R':speed>.5?'D':'N';
  renderer.render(scene,camera);
 }
 try{init();}catch(e){console.error(e);loading.innerHTML='NÃO FOI POSSÍVEL INICIAR<small>Atualize a página e verifique se o navegador permite WebGL.</small>';statusEl.textContent='Falha ao iniciar o motor 3D: '+e.message;}
