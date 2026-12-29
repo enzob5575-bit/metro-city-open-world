@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm';
 await RAPIER.init();
+$('loading').style.display='none';
 
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();
