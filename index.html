@@ -17,7 +17,7 @@
 <body>
 <div id="loading">METRO CITY<small>Preparando o primeiro distrito…</small></div>
 <div id="hud">
- <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.5</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
+ <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.6</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
  <div id="status">Carregando cenário 3D…</div>
  <div id="help">Toque nos controles para dirigir · Arraste a tela para olhar</div>
  <div id="controls">
@@ -49,14 +49,22 @@ function init(){
  const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,48,32),new THREE.MeshBasicMaterial({color:0xa6b5bf,side:THREE.BackSide}));scene.add(sky);
  const ground=box(scene,1600,1,1600,mat(0x77796f),0,-.55,0);ground.receiveShadow=true;
  buildRoads();buildCity();enhanceCity();buildCar();buildTraffic();
- window.addEventListener('resize',resize);bindControls();resize();statusEl.textContent='Cidade expandida · skyline, fachadas comerciais e arquitetura detalhada';loading.style.display='none';clock=new THREE.Clock();requestAnimationFrame(loop);
+ window.addEventListener('resize',resize);bindControls();resize();statusEl.textContent='Build 0.6 · asfalto procedural, fachadas em quatro lados e telhados técnicos';loading.style.display='none';clock=new THREE.Clock();requestAnimationFrame(loop);
+}
+function makeAsphaltMaterial(rx,rz){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#30373b';ctx.fillRect(0,0,512,512);
+ for(let i=0;i<18000;i++){const v=70+Math.floor(Math.random()*55);ctx.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(Math.random()*.22)+')';const x=Math.random()*512,y=Math.random()*512,s=Math.random()*1.8+.25;ctx.fillRect(x,y,s,s);}
+ for(let i=0;i<28;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle='rgba(12,16,18,.22)';ctx.lineWidth=.6+Math.random();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*45,y+Math.random()*55);ctx.stroke();}
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(rx,rz);tex.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:.97,metalness:0});
 }
 function buildRoads(){
- const asphalt=mat(0x30383d),side=mat(0x9a9b91),line=mat(0xe6dfb9),walk=mat(0x85877f);
+ const asphaltV=makeAsphaltMaterial(1.5,70),asphaltH=makeAsphaltMaterial(70,1.5),side=mat(0x9a9b91),line=mat(0xe6dfc5),walk=mat(0x85877f);
  for(let i=-4;i<=4;i++){
   const p=i*82;
-  box(scene,18,.12,740,asphalt,p,.02,0);box(scene,3,.16,740,walk,p-10,.05,0);box(scene,3,.16,740,walk,p+10,.05,0);
-  box(scene,740,.12,18,asphalt,0,.02,p);box(scene,740,.16,3,walk,0,.05,p-10);box(scene,740,.16,3,walk,0,.05,p+10);
+  box(scene,18,.12,740,asphaltV,p,.02,0);box(scene,3,.16,740,walk,p-10,.05,0);box(scene,3,.16,740,walk,p+10,.05,0);
+  box(scene,740,.12,18,asphaltH,0,.02,p);box(scene,740,.16,3,walk,0,.05,p-10);box(scene,740,.16,3,walk,0,.05,p+10);
   for(let n=-9;n<=9;n++){box(scene,.22,.025,3.5,line,p,.095,n*38);box(scene,3.5,.025,.22,line,n*38,.095,p);}
  }
 }
@@ -114,6 +122,24 @@ function enhanceCity(){
     if(f===0)box(dg,1.08,.12,.24,metal,x,y+.9,d/2+.18);
    }
   }
+  // Janelas adicionais nas fachadas traseira e laterais, quebrando a aparência de blocos lisos.
+  for(let f=0;f<floors;f++){
+   const y=2.2+f*3.15;
+   for(let c=0;c<cols;c++){
+    const x=-w/2+1.25+c*(w-2.5)/(cols-1);
+    const pane=rand(item.x-c,item.z+f,n+9)>.34?glass:warmGlass;
+    box(dg,1.02,1.55,.1,pane,x,y,-d/2-.12);
+   }
+   for(const side of [-1,1]){
+    const sideCols=Math.max(2,Math.floor(d/3.6));
+    for(let q=0;q<sideCols;q++){
+     const z=-d/2+1.6+q*(d-3.2)/Math.max(1,sideCols-1);
+     const sidePane=rand(item.x+f,item.z+q,n+side)>.3?glass:warmGlass;
+     box(dg,.1,1.55,1.05,sidePane,side*(w/2+.12),y,z);
+     box(dg,.16,.1,1.16,concrete,side*(w/2+.16),y-.84,z);
+    }
+   }
+  }
   // Fachada comercial, marquise e portas envidraçadas.
   box(dg,w*.78,2.65,.16,glass,0,2.0,d/2+.18);
   const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;
@@ -136,6 +162,13 @@ function enhanceCity(){
   box(dg,w+.65,.5,d+.65,concrete,0,h+.22,0);
   box(dg,w*.38,1.8,d*.34,mat(0x777b78),0,h+1.15,0);
   for(let q=0;q<3;q++)box(dg,.9,.55,1.0,metal,-w*.28+q*1.3,h+2.35,-d*.2);
+  // Equipamentos de cobertura, caixas técnicas e ventilação.
+  for(let q=0;q<2+(n%3);q++){
+   const rx=-w*.3+q*w*.22,rz=d*.22;
+   box(dg,1.7,.9,1.35,metal,rx,h+1.85,rz);
+   box(dg,1.25,.12,1.05,dark,rx,h+2.34,rz);
+   for(let v=0;v<3;v++)box(dg,.08,.55,.9,concrete,rx-.48+v*.48,h+2.58,rz);
+  }
   // Coroamento escalonado e antenas em edifícios altos.
   if(h>55){
    box(dg,w*.62,3.2,d*.62,mat(0x68747a,.48),0,h+3.0,0);
