@@ -32,7 +32,7 @@ camera.position.set(0,6,13);
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>800,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.25:1.7));
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled=innerWidth>800;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -47,7 +47,7 @@ world.createCollider(RAPIER.ColliderDesc.cuboid(620,.3,620).setTranslation(0,-.3
 
 const hemi=new THREE.HemisphereLight(0xd9edff,0x46504a,1.5);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe4c1,3.0);
-sun.position.set(-100,145,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.position.set(-100,145,80);sun.castShadow=innerWidth>800;sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-190;sun.shadow.camera.right=190;sun.shadow.camera.top=190;sun.shadow.camera.bottom=-190;
 sun.shadow.bias=-.00018;scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
@@ -97,7 +97,7 @@ function makeBuilding(x,z,w,d,h,kind=0){
  const body=box(group,w,h,d,facadeMats[kind%facadeMats.length],0,h/2,0);
  const roof=box(group,w+.5,.5,d+.5,mat(0x4d5659,.88),0,h+.2,0);
  box(group,w*.28,1.2,d*.3,dark,0,h+.95,0);
- for(let y=5;y<h-1;y+=7)box(group,w+.12,.12,d+.12,mat(0xaaa99e,.7,.12),0,y,0,false);
+ for(let y=7;y<h-1;y+=16)box(group,w+.12,.12,d+.12,mat(0xaaa99e,.7,.12),0,y,0,false);
  scene.add(group);
  staticBox(x,h/2,z,w/2,h/2,d/2,1);
  const lod=new THREE.LOD();lod.addLevel(group,0);
@@ -105,14 +105,14 @@ function makeBuilding(x,z,w,d,h,kind=0){
 }
 for(let x=-270;x<=270;x+=90){for(let z=-270;z<=270;z+=90){
  if(Math.abs(x)<60&&Math.abs(z)<60)continue;
- const n=2+Math.floor(rand()*3);
+ const n=1+Math.floor(rand()*2);
  for(let i=0;i<n;i++){const w=14+rand()*18,d=14+rand()*18,h=18+rand()*72;makeBuilding(x+(rand()-.5)*45,z+(rand()-.5)*45,w,d,h,Math.floor(rand()*facadeMats.length));}
 }}
 const landmark=makeBuilding(0,-49,28,22,105,3);
 function addShop(x,z,rotation,color){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;box(g,9,3.7,.45,mat(color,.62),0,1.9,0);box(g,7.9,1.8,.15,glass,0,1.35,.28);box(g,9,.35,.7,dark,0,3.95,0);box(g,8,.12,.12,mat(0xffdca3,.35),0,3.15,.42);scene.add(g);}
 addShop(-38,-22,0,0x52636a);addShop(-8,-22,0,0x79583f);addShop(25,-22,0,0x4c6553);addShop(38,22,Math.PI,0x6b5849);
 function lamp(x,z,rot=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;box(g,.22,6,.22,dark,0,3,0);box(g,2.4,.16,.18,dark,-1.05,5.85,0);box(g,.65,.18,.42,mat(0xffe1a2,.3),-2.1,5.7,0);const l=new THREE.PointLight(0xffd49a,.6,17);l.position.set(-2.1,5.35,0);g.add(l);scene.add(g);}
-for(let q=-260;q<=260;q+=45){lamp(-15,q);lamp(15,q,Math.PI);lamp(q,-15,Math.PI/2);lamp(q,15,-Math.PI/2);}
+for(let q=-260;q<=260;q+=90){lamp(-15,q);lamp(15,q,Math.PI);lamp(q,-15,Math.PI/2);lamp(q,15,-Math.PI/2);}
 function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,4.5,8),mat(0x6a5039));trunk.position.y=2.25;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8-i*.25,8,7),mat(i%2?0x31583b:0x3c6945));crown.position.set((rand()-.5)*1.2,4.6+i*.6,(rand()-.5)*1.2);crown.scale.y=.8;crown.castShadow=true;g.add(crown);}scene.add(g);}
 for(let q=-250;q<=250;q+=35){tree(-20,q);tree(20,q);}
 
