@@ -24,8 +24,8 @@ function noiseTex(base,grain=25){const c=document.createElement('canvas');c.widt
 const asphalt=new THREE.MeshStandardMaterial({map:noiseTex('#343b3e',65),roughness:.96});
 // Material PBR CC0 do Poly Haven: diffuse + normal + roughness em 1K, com fallback procedural.
 const polyLoader=new THREE.TextureLoader();polyLoader.setCrossOrigin('anonymous');
-const polyBase='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_';
-function loadPolyMap(suffix,apply){polyLoader.load(polyBase+suffix+'_1k.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(26,3);t.colorSpace=suffix==='diff' ? THREE.SRGBColorSpace : THREE.NoColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());apply(t);},undefined,()=>{});}
+const polyBase='https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_01/asphalt_01_';
+function loadPolyMap(suffix,apply){polyLoader.load(polyBase+suffix+'_1k.png',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(26,3);t.colorSpace=suffix==='diff' ? THREE.SRGBColorSpace : THREE.NoColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());apply(t);},undefined,()=>{});}
 loadPolyMap('diff',t=>{asphalt.map=t;asphalt.needsUpdate=true;});
 loadPolyMap('nor_gl',t=>{asphalt.normalMap=t;asphalt.normalScale.set(.55,.55);asphalt.needsUpdate=true;});
 loadPolyMap('rough',t=>{asphalt.roughnessMap=t;asphalt.needsUpdate=true;});
