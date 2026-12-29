@@ -34,6 +34,7 @@ const buildingBounds=[];
 function building(x,z,w,d,h,idx){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const body=cube(g,w,h,d,facadeMats[idx%4],0,h/2,0);const trim=mat(0xaaa99f,.7,.12);for(let y=3;y<h;y+=8){cube(g,w+.18,.18,d+.18,trim,0,y,0,false);}for(let sx of [-1,1])cube(g,.25,h,.28,trim,sx*(w/2-.12),h/2,d/2+.13,false);
 const roof=cube(g,w+.3,.45,d+.3,mat(0x555d60),0,h+.2,0);cube(g,w*.32,1.1,d*.28,dark,0,h+.9,0);
 for(let xw=-w/2+1.5;xw<w/2-1;xw+=3.4){cube(g,2.2,.18,.5,mat(0x30383a),xw,.22,d/2+.25,false);}
+buildingBounds.push({x,z,w,d});
 return g;}
 
 // Rede viária ampliada e quarteirões gerados proceduralmente.
