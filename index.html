@@ -22,6 +22,8 @@ await RAPIER.init();
 document.getElementById('loading').style.display='none';
 
 const $=id=>document.getElementById(id);
+let started=false,startRequested=false,gameReady=false;
+$('start').addEventListener('click',e=>{e.preventDefault();startRequested=true;if(gameReady)window.metroEnterCity();else{$('start').textContent='CARREGANDO CIDADE...';$('menu').querySelector('p').textContent='Aguarde a cidade terminar de carregar. A entrada será automática.';}},{passive:false});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb8c8);
 scene.fog=new THREE.FogExp2(0x9bb8c8,.00165);
@@ -133,21 +135,21 @@ const carColors=[0xc43b32,0x1e6b9a,0xd6d5d0,0x1d252b,0xc59b36];
 let carIndex=0,carMesh=createCar(carColors[carIndex]);scene.add(carMesh);let turbo=100;
 const carBody=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,1.1,7).setLinearDamping(.18).setAngularDamping(2.2).setCcdEnabled(true).setEnabledRotations(false,true,false,true));
 const carCollider=world.createCollider(RAPIER.ColliderDesc.cuboid(1.02,.58,2.08).setMass(1150).setFriction(1.05).setRestitution(.05),carBody);
-const keys=new Set();let speed=0,steer=0,weather=false,night=false,started=false,raceOn=false,raceCheckpoint=0;
+const keys=new Set();let speed=0,steer=0,weather=false,night=false,raceOn=false,raceCheckpoint=0;
 window.addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k.toLowerCase());});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys.delete(k.toLowerCase()));});
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2100);}
-function startGame(e){
- if(e){e.preventDefault();e.stopPropagation();}
+window.metroEnterCity=()=>{
  if(started)return;
  started=true;
  $('menu').style.display='none';
  $('menu').style.pointerEvents='none';
  renderer.render(scene,camera);
-}
-$('start').addEventListener('pointerdown',startGame,{passive:false});
-$('start').addEventListener('click',startGame);
+};
+gameReady=true;
+if(startRequested)window.metroEnterCity();
+$('start').textContent='ENTRAR NA CIDADE';
 window.addEventListener('error',e=>{
  $('menu').style.display='grid';
  $('menu').style.pointerEvents='auto';
