@@ -17,7 +17,7 @@
 <body>
 <div id="loading">METRO CITY<small>Preparando o primeiro distrito…</small></div>
 <div id="hud">
- <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.3</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
+ <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.4</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
  <div id="status">Carregando cenário 3D…</div>
  <div id="help">Toque nos controles para dirigir · Arraste a tela para olhar</div>
  <div id="controls">
@@ -37,17 +37,19 @@ let scene,camera,renderer,car,carBody,wheels=[],frontWheelPivots=[],clock,speed=
 const input={left:false,right:false,gas:false,brake:false,handbrake:false},obstacles=[],buildingLods=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.04});}
-function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;}
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9db4c2);scene.fog=new THREE.Fog(0x9db4c2,170,620);
  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1000);
- renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.insertBefore(renderer.domElement,document.querySelector('#hud'));
- scene.add(new THREE.HemisphereLight(0xdceeff,0x58604b,2.1));
- const sun=new THREE.DirectionalLight(0xffe3bd,2.3);sun.position.set(-100,160,80);scene.add(sun);
- const ground=box(scene,1000,1,1000,mat(0x66745e),0,-.55,0);ground.receiveShadow=true;
- buildRoads();buildCity();buildCar();buildTraffic();
- window.addEventListener('resize',resize);bindControls();resize();statusEl.textContent='Distrito pronto · motor 3D ativo';loading.style.display='none';clock=new THREE.Clock();requestAnimationFrame(loop);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(devicePixelRatio||1);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.insertBefore(renderer.domElement,document.querySelector('#hud'));
+ scene.add(new THREE.HemisphereLight(0xdce9f3,0x55534b,1.55));
+ const sun=new THREE.DirectionalLight(0xffe4c4,3.0);sun.position.set(-100,170,95);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;sun.shadow.bias=-.0002;scene.add(sun);
+ const fill=new THREE.DirectionalLight(0x91b5d0,.65);fill.position.set(110,60,-120);scene.add(fill);
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,48,32),new THREE.MeshBasicMaterial({color:0xa6b5bf,side:THREE.BackSide}));scene.add(sky);
+ const ground=box(scene,1600,1,1600,mat(0x77796f),0,-.55,0);ground.receiveShadow=true;
+ buildRoads();buildCity();enhanceCity();buildCar();buildTraffic();
+ window.addEventListener('resize',resize);bindControls();resize();statusEl.textContent='Distrito urbano ampliado · fachadas, lojas, mobiliário e sombras';loading.style.display='none';clock=new THREE.Clock();requestAnimationFrame(loop);
 }
 function buildRoads(){
  const asphalt=mat(0x30383d),side=mat(0x9a9b91),line=mat(0xe6dfb9),walk=mat(0x85877f);
@@ -86,6 +88,89 @@ function buildCity(){
   if(Math.abs(x)<16&&Math.abs(z)<16)continue;
   box(scene,.8,3,.8,trunk,x,1.5,z);
   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.3,0),leaf);crown.position.set(x,4,z);scene.add(crown);
+ }
+}
+function enhanceCity(){
+ const metal=mat(0x42494b,.5),concrete=mat(0xb4b1a8,.9),dark=mat(0x202b31,.6);
+ const glass=new THREE.MeshPhysicalMaterial({color:0x263e4a,roughness:.18,metalness:.22,clearcoat:.8});
+ const warmGlass=new THREE.MeshStandardMaterial({color:0xb9ae8c,emissive:0x655638,emissiveIntensity:.24,roughness:.35});
+ const signColors=[0x28545b,0x87483a,0x94733e,0x354e6a,0x596b55];
+ const foliage=[0x385b43,0x49694b,0x607653];
+ const rand=(a,b,c=0)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);};
+ // Transformar as fachadas geométricas em edifícios com janelas, lojas e detalhes arquitetônicos.
+ for(let n=0;n<buildingLods.length;n++){
+  const item=buildingLods[n],g=item.group,dg=item.details;
+  const body=g.children[0];if(!body)continue;
+  const w=body.geometry.parameters.width||20,h=body.geometry.parameters.height||30,d=body.geometry.parameters.depth||20;
+  const floors=Math.max(2,Math.floor((h-2)/3.2)),cols=Math.max(3,Math.floor(w/2.8));
+  for(let f=0;f<floors;f++){
+   const y=2.2+f*3.15;
+   for(let c=0;c<cols;c++){
+    const x=-w/2+1.25+c*(w-2.5)/(cols-1);
+    const pane=rand(item.x+c,item.z+f,n)>.27?glass:warmGlass;
+    const win=box(dg,1.02,1.65,.11,pane,x,y,d/2+.13);win.castShadow=true;
+    box(dg,1.13,.1,.18,concrete,x,y-.9,d/2+.16);
+    box(dg,.07,1.76,.14,metal,x-.55,y,d/2+.16);
+    if(f===0)box(dg,1.08,.12,.24,metal,x,y+.9,d/2+.18);
+   }
+  }
+  // Fachada comercial, marquise e portas envidraçadas.
+  box(dg,w*.78,2.65,.16,glass,0,2.0,d/2+.18);
+  box(dg,w*.86,.22,1.15,mat(signColors[n%signColors.length],.48),0,3.55,d/2+.62);
+  box(dg,1.35,2.3,.2,dark,-w*.2,1.25,d/2+.22);
+  box(dg,w*.9,.16,1.4,metal,0,4.75,d/2+.6);
+  // Colunas de fachada, sacadas e cobertura técnica.
+  for(const s of [-1,1])box(dg,.22,h*.94,.28,concrete,s*(w/2-.2),h/2,d/2+.2);
+  if(n%3===0)for(let f=1;f<floors;f+=2)for(let c=0;c<3;c++){
+   const x=-w*.28+c*w*.28,y=2+f*3.15;
+   box(dg,2,.12,.85,concrete,x,y,d/2+.55);
+   box(dg,2,.62,.07,metal,x,y+.32,d/2+.95);
+  }
+  box(dg,w*.38,1.8,d*.34,mat(0x777b78),0,h+1.15,0);
+  for(let q=0;q<3;q++)box(dg,.9,.55,1.0,metal,-w*.28+q*1.3,h+2.35,-d*.2);
+ }
+ // Travessias, faixas de retenção e drenagem nas principais esquinas.
+ const roadLine=mat(0xe2ddc8,.7),yellow=mat(0xd1a84d,.7),drain=mat(0x30383a,.8);
+ for(let i=-4;i<=4;i++){
+  const p=i*82;
+  for(let q=-4;q<=4;q++){
+   box(scene,1.05,.035,5.5,roadLine,p+q*1.45,.16,p-12);
+   box(scene,5.5,.035,1.05,roadLine,p-12,.16,p+q*1.45);
+  }
+  for(const s of [-1,1]){
+   box(scene,.14,.03,8,yellow,p+s*2.9,.14,0);
+   box(scene,8,.03,.14,yellow,0,.14,p+s*2.9);
+   box(scene,1.1,.04,2.4,drain,p+s*9.4,.16,0);
+   box(scene,2.4,.04,1.1,drain,0,.16,p+s*9.4);
+  }
+ }
+ // Postes com luminárias, semáforos, canteiros e mobiliário urbano.
+ for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+  const x=i*82,z=j*82;
+  if(Math.abs(x)<24&&Math.abs(z)<24)continue;
+  for(const side of [-1,1]){
+   const px=x+side*15.2,pz=z+17;
+   const pole=box(scene,.2,7,.2,metal,px,3.5,pz);pole.castShadow=true;
+   box(scene,1.35,.13,.13,metal,px-side*.65,6.65,pz);
+   const bulb=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.32),new THREE.MeshStandardMaterial({color:0xffe1a5,emissive:0xffc878,emissiveIntensity:.75}));bulb.position.set(px-side*1.25,6.55,pz);scene.add(bulb);
+   const tx=x+side*18,tz=z+24;
+   box(scene,.42,3.3,.42,mat(0x584634),tx,1.65,tz);
+   for(let q=0;q<3;q++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55+q*.15,1),mat(foliage[(i+j+q+12)%3]));crown.position.set(tx+(q-1)*.6,4+q*.42,tz);crown.castShadow=true;scene.add(crown);}
+  }
+  if(i%2===0&&j%2===0){
+   const sx=x+13,sz=z+13;
+   box(scene,.18,5.4,.18,metal,sx,2.7,sz);
+   box(scene,.55,1.2,.5,dark,sx,5.1,sz);
+   for(let q=0;q<3;q++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,12,8),new THREE.MeshStandardMaterial({color:[0x8b2620,0xb18b32,0x2d7545][q],emissive:[0x6e120c,0x72500b,0x15582a][q],emissiveIntensity:.35}));lamp.position.set(sx,5.48-q*.4,sz+.27);scene.add(lamp);}
+  }
+ }
+ // Bancos, floreiras, arbustos e pequenas praças de esquina.
+ for(let i=-3;i<=3;i+=2)for(let j=-3;j<=3;j+=2){
+  const x=i*82+28,z=j*82-27;
+  box(scene,5,.55,2.2,mat(0x77796e),x,.34,z);
+  for(let q=0;q<3;q++){const shrub=new THREE.Mesh(new THREE.SphereGeometry(.62,14,10),mat(foliage[q]));shrub.position.set(x-1.4+q*1.4,1.12,z);shrub.castShadow=true;scene.add(shrub);}
+  box(scene,2.4,.18,.65,mat(0x725b43),x+5,.65,z);
+  box(scene,2.4,.75,.12,metal,x+5,1.05,z-.25);
  }
 }
 function buildCar(){
