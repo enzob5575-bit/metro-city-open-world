@@ -138,7 +138,28 @@ window.addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(['ArrowUp
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k.toLowerCase());});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys.delete(k.toLowerCase()));});
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2100);}
-$('start').onclick=()=>{$('menu').style.display='none';started=true;};
+function startGame(e){
+ if(e){e.preventDefault();e.stopPropagation();}
+ if(started)return;
+ started=true;
+ $('menu').style.display='none';
+ $('menu').style.pointerEvents='none';
+ renderer.render(scene,camera);
+}
+$('start').addEventListener('pointerdown',startGame,{passive:false});
+$('start').addEventListener('click',startGame);
+window.addEventListener('error',e=>{
+ $('menu').style.display='grid';
+ $('menu').style.pointerEvents='auto';
+ $('menu').querySelector('p').textContent='Erro ao iniciar: '+(e.message||'falha na simulação')+'. Atualize a página e tente novamente.';
+ started=false;
+});
+window.addEventListener('unhandledrejection',e=>{
+ $('menu').style.display='grid';
+ $('menu').style.pointerEvents='auto';
+ $('menu').querySelector('p').textContent='Falha ao carregar um recurso do jogo. Verifique a conexão e atualize a página.';
+ started=false;
+});
 $('weather').onclick=()=>{weather=!weather;$('weather').textContent='CLIMA: '+(weather?'CHUVA':'SECO');toast(weather?'Chuva ativada':'Tempo seco');};
 $('time').onclick=()=>{night=!night;$('time').textContent='HORÁRIO: '+(night?'NOITE':'DIA');};
 $('cars').onclick=()=>{carIndex=(carIndex+1)%carColors.length;scene.remove(carMesh);carMesh=createCar(carColors[carIndex]);scene.add(carMesh);toast('Veículo e pintura alterados');};
