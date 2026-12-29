@@ -17,7 +17,7 @@
 <body>
 <div id="loading">METRO CITY<small>Preparando o primeiro distrito…</small></div>
 <div id="hud">
- <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.2</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
+ <div class="top"><div class="panel"><div class="brand">METRO CITY</div><div class="hint">DISTRITO CENTRAL · BUILD 0.3</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>KM/H</small></div><div class="hint"><span id="gear">N</span> · RPM <span id="rpm">850</span></div><button id="reset">REINICIAR CARRO</button></div></div>
  <div id="status">Carregando cenário 3D…</div>
  <div id="help">Toque nos controles para dirigir · Arraste a tela para olhar</div>
  <div id="controls">
@@ -34,7 +34,7 @@ window.addEventListener('unhandledrejection',()=>{const l=document.querySelector
 import * as THREE from 'three';
 const statusEl=document.querySelector('#status'), speedEl=document.querySelector('#speed'), loading=document.querySelector('#loading');
 let scene,camera,renderer,car,carBody,wheels=[],frontWheelPivots=[],clock,speed=0,steer=0,heading=0,camYaw=0,camPitch=.22,drag=null,bodyRoll=0,rpm=850;
-const input={left:false,right:false,gas:false,brake:false,handbrake:false},obstacles=[];
+const input={left:false,right:false,gas:false,brake:false,handbrake:false},obstacles=[],buildingLods=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.04});}
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;}
@@ -67,14 +67,14 @@ function buildCity(){
   for(let k=0;k<count;k++){
    const w=18+((gx*5+gz*3+k*7+90)%15),d=18+((gz*9+gx*2+k*5+80)%15),h=12+((Math.abs(gx*17+gz*11+k*23))%8)*5;
    const x=cx+(k===0?-18:k===1?17:0),z=cz+(k===0?12:k===1?-16:-22);
-   const building=new THREE.Group();building.position.set(x,0,z);scene.add(building);
+   const building=new THREE.Group();building.position.set(x,0,z);scene.add(building);const detailGroup=new THREE.Group();building.add(detailGroup);buildingLods.push({group:building,details:detailGroup,x,z});
    const base=box(building,w,h,d,mat(colors[Math.abs(gx*3+gz*5+k)%colors.length]),0,h/2,0);
    box(building,w+1,.8,d+1,mat(0x4b5355),0,h+.4,0);
    // Faixas de fachada: poucos objetos para reduzir draw calls no celular.
    const bandMat=windowMats[Math.abs(gx+gz+k)%windowMats.length];
    for(let floor=1;floor<Math.floor(h/3);floor+=2){
-    box(building,w*.72,.75,.045,bandMat,0,floor*3,d/2+.025);
-    box(building,.045,.75,d*.72,bandMat,w/2+.025,floor*3,0);
+    box(detailGroup,w*.72,.75,.045,bandMat,0,floor*3,d/2+.025);
+    box(detailGroup,.045,.75,d*.72,bandMat,w/2+.025,floor*3,0);
    }
    obstacles.push({x,z,hw:w/2+1,hd:d/2+1});
   }
@@ -139,6 +139,12 @@ function bindControls(){
  document.querySelector('#reset').addEventListener('click',()=>{car.position.set(0,0,0);heading=0;speed=0;car.rotation.y=0;});
 }
 function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
+function collidesAt(x,z){
+ for(const o of obstacles){if(Math.abs(x-o.x)<o.hw+1.1&&Math.abs(z-o.z)<o.hd+2)return true;}
+ for(const t of traffic){const dx=x-t.mesh.position.x,dz=z-t.mesh.position.z;if(dx*dx+dz*dz<10)return true;}
+ return false;
+}
+let lodFrame=0;
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);
  const absSpeed=Math.abs(speed);
@@ -157,14 +163,19 @@ function loop(){
  carBody.rotation.z=bodyRoll;
  rpm=THREE.MathUtils.damp(rpm,850+(input.gas?Math.max(0,speed)*105:absSpeed*55)+(input.brake?250:0),4,dt);
  const old=car.position.clone();
- car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;
- car.position.x=clamp(car.position.x,-350,350);car.position.z=clamp(car.position.z,-350,350);
- let hit=false;for(const o of obstacles){if(Math.abs(car.position.x-o.x)<o.hw+1.1&&Math.abs(car.position.z-o.z)<o.hd+2){hit=true;break;}}
- for(const t of traffic){const dx=car.position.x-t.mesh.position.x,dz=car.position.z-t.mesh.position.z;if(dx*dx+dz*dz<10){hit=true;break;}}
+ // CCD por subpassos: impede atravessar obstáculos entre frames.
+ const moveX=Math.sin(heading)*speed*dt,moveZ=Math.cos(heading)*speed*dt;
+ const steps=Math.max(1,Math.ceil(Math.hypot(moveX,moveZ)/.55));let hit=false;
+ for(let step=1;step<=steps;step++){const nx=old.x+moveX*step/steps,nz=old.z+moveZ*step/steps;
+  if(collidesAt(nx,nz)){hit=true;break;}
+  car.position.set(clamp(nx,-350,350),0,clamp(nz,-350,350));
+ }
  if(hit){car.position.copy(old);speed*= -.12;}
  car.rotation.y=heading;wheels.forEach(w=>w.rotation.x-=speed*dt*1.8);
  const brakeGlow=input.brake||input.handbrake;carBody.children.forEach(o=>{if(o.material&&o.material.emissive&&o.material.color.getHex()===0x8e1714)o.material.emissiveIntensity=brakeGlow?1.1:.25;});
  traffic.forEach(t=>{t.mesh.position.x+=t.dir*dt*8;if(t.mesh.position.x>340)t.mesh.position.x=-340;if(t.mesh.position.x< -340)t.mesh.position.x=340;});
+ // LOD: detalhes de fachada apenas quando o prédio está próximo.
+ if((lodFrame++%8)===0){for(const b of buildingLods){const d=Math.hypot(car.position.x-b.x,car.position.z-b.z);b.details.visible=d<190;}}
  const cameraDistance=13+Math.min(absSpeed*.12,5);
  const target=new THREE.Vector3(car.position.x-Math.sin(heading+camYaw)*cameraDistance,5+camPitch*10+Math.min(absSpeed*.025,1.2),car.position.z-Math.cos(heading+camYaw)*cameraDistance);
  camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
